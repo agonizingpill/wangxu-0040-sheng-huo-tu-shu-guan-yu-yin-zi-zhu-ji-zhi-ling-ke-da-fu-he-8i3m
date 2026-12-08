@@ -5,7 +5,7 @@ from core.errors import DomainError
 
 
 class Revision(BaseModel):
-    code: str = Field(pattern=r"^[A-Z0-9-]{3,26}$")
+    code: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9.-]{2,25}$")
     kiosk: str = Field(pattern=r"^[A-Z0-9-]{3,26}$")
     version_label: str = Field(min_length=2, max_length=40)
 

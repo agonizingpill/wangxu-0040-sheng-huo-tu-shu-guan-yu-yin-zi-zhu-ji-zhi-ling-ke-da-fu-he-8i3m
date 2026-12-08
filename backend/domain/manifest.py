@@ -5,7 +5,7 @@ import json
 from psycopg.types.json import Jsonb
 
 from core.errors import DomainError
-from domain import publication_policy, revisions
+from domain import publication_policy, review, revisions
 
 
 def sign(conn, code, actor):
@@ -17,6 +17,9 @@ def sign(conn, code, actor):
     ).fetchall()
     if not any(row["mandatory"] for row in commands):
         raise DomainError(409, "At least one mandatory accessible kiosk intent is required")
+    # Publication is refused unless every mandatory gate and the calibration
+    # gap gate pass; the immutable evidence rows themselves are never modified.
+    review.gate(conn, code)
     snapshot = [publication_policy.evidence(conn, code, row) for row in commands]
     digest = sha256(json.dumps(snapshot, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     conn.execute("UPDATE voice_revisions SET stage='published' WHERE code=%s", (code,))

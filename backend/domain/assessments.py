@@ -1,4 +1,8 @@
-"""Bind an explainable calibration result to one exactly identified kiosk trial."""
+"""Bind an explainable calibration result to one exactly identified kiosk trial.
+
+Assessment creation is idempotent: the same trial can be submitted repeatedly
+(including retried jobs) without producing duplicate calibration rows.
+"""
 from psycopg.types.json import Jsonb
 
 from core.errors import DomainError
@@ -13,6 +17,16 @@ def evaluate(conn, ref):
         "INSERT INTO trial_assessments(trial,result) VALUES(%s,%s) RETURNING *",
         (ref, Jsonb(result)),
     ).fetchone()
+
+
+def ensure(conn, ref):
+    trial_register.detail(conn, ref)
+    existing = conn.execute(
+        "SELECT * FROM trial_assessments WHERE trial=%s ORDER BY id LIMIT 1", (ref,)
+    ).fetchone()
+    if existing is not None:
+        return existing
+    return evaluate(conn, ref)
 
 
 def get(conn, ident):
